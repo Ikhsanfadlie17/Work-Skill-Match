@@ -1,0 +1,11 @@
+profil,minat,jumlah_relevan,precision_at_5_tfidf,recall_at_5_tfidf,hasil_ditampilkan_tfidf,hasil_relevan_tfidf,urutan_tfidf,precision_at_5_e5,recall_at_5_e5,hasil_ditampilkan_e5,hasil_relevan_e5,urutan_e5
+profil-001,Data,8,1.000000,0.625000,5,5,maganghub-020|maganghub-009|maganghub-018|maganghub-012|maganghub-002,1.000000,0.625000,5,5,maganghub-020|maganghub-009|maganghub-012|maganghub-018|maganghub-001
+profil-002,Desain,4,0.800000,1.000000,5,4,maganghub-017|maganghub-004|maganghub-016|maganghub-019|maganghub-010,0.800000,1.000000,5,4,maganghub-017|maganghub-004|maganghub-016|maganghub-019|maganghub-010
+profil-003,Administrasi,10,1.000000,0.500000,5,5,maganghub-006|maganghub-026|maganghub-027|maganghub-008|maganghub-021,1.000000,0.500000,5,5,maganghub-006|maganghub-030|maganghub-027|maganghub-025|maganghub-008
+profil-004,IT,4,0.400000,0.500000,5,2,maganghub-002|maganghub-003|maganghub-012|maganghub-007|maganghub-030,0.400000,0.500000,5,2,maganghub-002|maganghub-030|maganghub-013|maganghub-012|maganghub-003
+profil-005,Backend Development,1,0.200000,1.000000,5,1,maganghub-029|maganghub-028|maganghub-024|maganghub-009|maganghub-020,0.200000,1.000000,5,1,maganghub-029|maganghub-028|maganghub-024|maganghub-011|maganghub-009
+profil-006,Web Development,3,0.400000,0.666667,5,2,maganghub-011|maganghub-019|maganghub-017|maganghub-028|maganghub-029,0.400000,0.666667,5,2,maganghub-011|maganghub-029|maganghub-024|maganghub-028|maganghub-019
+profil-007,Analisis Data Ekonomi,6,1.000000,0.833333,5,5,maganghub-012|maganghub-018|maganghub-005|maganghub-007|maganghub-020,1.000000,0.833333,5,5,maganghub-012|maganghub-005|maganghub-009|maganghub-018|maganghub-007
+profil-008,Administrasi,10,0.800000,0.400000,5,4,maganghub-030|maganghub-021|maganghub-003|maganghub-013|maganghub-025,1.000000,0.500000,5,5,maganghub-030|maganghub-013|maganghub-021|maganghub-025|maganghub-023
+profil-009,Desain Grafis,3,0.400000,0.666667,5,2,maganghub-010|maganghub-015|maganghub-019|maganghub-004|maganghub-017,0.400000,0.666667,5,2,maganghub-010|maganghub-015|maganghub-019|maganghub-004|maganghub-017
+profil-010,Mobile Development,1,0.200000,1.000000,5,1,maganghub-028|maganghub-019|maganghub-010|maganghub-007|maganghub-012,0.200000,1.000000,5,1,maganghub-028|maganghub-019|maganghub-017|maganghub-027|maganghub-013

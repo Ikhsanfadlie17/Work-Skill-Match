@@ -29,22 +29,38 @@ def status_pendidikan(profil, lowongan):
     return "Sesuai dengan data pendidikan"
 
 
+def teks_profil(profil):
+    return " ".join(profil.get(kolom, "") for kolom in ("skill", "pengalaman", "minat"))
+
+
+def teks_lowongan(katalog):
+    kolom_teks = ["judul", "bidang", "ringkasan_tugas", "skill_relevan"]
+    return katalog[kolom_teks].agg(" ".join, axis=1)
+
+
+def urutkan_rekomendasi(hasil, profil):
+    kota_preferensi = _pilihan(profil.get("kota_preferensi", ""))
+    return sorted(hasil, key=lambda row: (
+        -row["skor"],
+        not bool(_pilihan(row["kota"]) & kota_preferensi),
+        row["id"],
+    ))[:5]
+
+
 def rekomendasikan(profil, katalog):
-    teks_profil = " ".join(profil.get(kolom, "") for kolom in ("skill", "pengalaman", "minat"))
-    if katalog.empty or not teks_profil.strip():
+    input_profil = teks_profil(profil)
+    if katalog.empty or not input_profil.strip():
         return []
 
-    kolom_teks = ["judul", "bidang", "ringkasan_tugas", "skill_relevan"]
-    teks_lowongan = katalog[kolom_teks].agg(" ".join, axis=1)
-    if not teks_lowongan.str.contains(r"\w").any():
+    input_lowongan = teks_lowongan(katalog)
+    if not input_lowongan.str.contains(r"\w").any():
         return []
 
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), token_pattern=r"(?u)\b\w[\w+#]*")
-    vektor_lowongan = vectorizer.fit_transform(teks_lowongan)
-    vektor_profil = vectorizer.transform([teks_profil])
+    vektor_lowongan = vectorizer.fit_transform(input_lowongan)
+    vektor_profil = vectorizer.transform([input_profil])
     skor = cosine_similarity(vektor_profil, vektor_lowongan)[0]
     istilah = vectorizer.get_feature_names_out()
-    kota_preferensi = _pilihan(profil.get("kota_preferensi", ""))
     skill_profil = _pilihan(profil.get("skill", ""))
 
     hasil = []
@@ -74,12 +90,7 @@ def rekomendasikan(profil, katalog):
             "sumber_url": lowongan["sumber_url"],
         })
 
-    hasil.sort(key=lambda row: (
-        -row["skor"],
-        not bool(_pilihan(row["kota"]) & kota_preferensi),
-        row["id"],
-    ))
-    return hasil[:5]
+    return urutkan_rekomendasi(hasil, profil)
 
 
 def format_evaluasi(hasil, id_relevan):

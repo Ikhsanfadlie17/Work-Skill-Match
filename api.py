@@ -19,10 +19,13 @@ class Profil(BaseModel):
     kota_preferensi: str = Field(default="", max_length=120)
 
 
-katalog = pd.read_csv(
-    Path(__file__).parent / "data" / "lowongan.csv",
-    dtype=str,
-    keep_default_na=False,
+folder_data = Path(__file__).parent / "data"
+katalog = pd.concat(
+    [
+        pd.read_csv(folder_data / nama_file, dtype=str, keep_default_na=False)
+        for nama_file in ("lowongan.csv", "lowongan-tambahan.csv")
+    ],
+    ignore_index=True,
 )
 app = FastAPI(title="Work Skill Match")
 

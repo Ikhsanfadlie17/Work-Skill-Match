@@ -34,8 +34,27 @@ python -m venv .venv
 
 Tes baseline bisa dijalankan dengan `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
 
+## Tahap 02 · Evaluasi embedding E5
+
+Instal dependensi eksperimen dari PowerShell, lalu jalankan semua sel di [notebook tahap 02](notebooks/02-evaluasi-embedding-e5.ipynb) dengan kernel `.venv`.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-e5.txt
+```
+
+Notebook menjalankan `intfloat/multilingual-e5-small` lewat ONNX Runtime di CPU. Pemakaian pertama mengunduh model dan tokenizer sekitar 487 MB dari model card Hugging Face. [Model dan lisensi](https://huggingface.co/intfloat/multilingual-e5-small)
+
+| Metode | Precision@5 | Recall@5 | Rekomendasi relevan di lima besar |
+| --- | ---: | ---: | ---: |
+| TF-IDF | 62% | 71,92% | 31 |
+| E5 | 64% | 72,92% | 32 |
+
+Kenaikan berasal dari satu profil administrasi. Kedua metode menempatkan satu-satunya lowongan relevan di posisi pertama untuk profil Java dan profil Android. API web memakai TF-IDF sambil menunggu evaluasi E5 pada profil yang lebih beragam. [Tabel per profil](reports/02-perbandingan-e5.csv)
+
 ## Data awal
 
-`data/lowongan.csv` berisi 30 ringkasan lowongan publik MagangHub dan tautan sumber. Status pendaftaran setiap lowongan perlu dicek di sumber. `data/profil-uji.csv` berisi 10 profil sintetis dan `data/relevansi.csv` berisi label uji berdasarkan tinjauan tugas untuk 300 pasangan profil dan lowongan. Skor di notebook menggambarkan kumpulan uji ini.
+API pencarian membaca `data/lowongan.csv` dan `data/lowongan-tambahan.csv`. Kedua file memuat total 60 ringkasan lowongan publik MagangHub dengan tautan sumber. Tanggal rujukan mencatat kapan detail diambil. Cek status pendaftaran di halaman sumber.
+
+Notebook evaluasi memakai 30 lowongan awal dari `data/lowongan.csv`, 10 profil sintetis dari `data/profil-uji.csv`, dan 300 penilaian dari `data/relevansi.csv`. Skor model dihitung pada kumpulan uji ini.
 
 Baseline menandai konflik jenjang dan data pendidikan yang tidak lengkap sebagai **Perlu dicek**. Preferensi kota dipakai saat dua skor teks sama. Selengkapnya ada di [rencana tahap 01](docs/superpowers/plans/2026-12-08-baseline.md).
