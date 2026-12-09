@@ -1,0 +1,11 @@
+id,program_studi,jenjang,kota_preferensi,minat,skill,pengalaman
+profil-001,Teknik Informatika,S1,,Data,SQL|Power BI|Microsoft Excel|Data Cleaning,"Membersihkan data layanan dan membuat dashboard SLA serta laporan KPI."
+profil-002,Desain Komunikasi Visual,S1,Makassar,Desain,Figma|UI/UX|Wireframing|Usability Testing,"Membuat prototipe aplikasi orientasi dan menguji alur navigasinya."
+profil-003,Administrasi Pemerintahan,S1,Sungai Penuh,Administrasi,Pengarsipan|Pengelolaan Dokumen|Pelayanan Publik,"Menyusun dokumen pelayanan dan mencatat pengaduan warga."
+profil-004,Sistem Informasi,D3,Jakarta Selatan,IT,Microsoft Excel|Google Sheets|Analisis Proses Bisnis|HRIS,"Memetakan alur persetujuan layanan dan membuat laporan data pengguna."
+profil-005,Teknik Informatika,S1,Jakarta Selatan,Backend Development,Java|Spring Boot|SQL|REST API|Git,Membuat layanan REST untuk pencatatan inventaris dengan Java.
+profil-006,Ilmu Komputer,S1,Bekasi,Web Development,Next.js|TypeScript|Laravel|PHP|HTML|CSS,Mengembangkan dashboard web beserta API Laravel.
+profil-007,Statistika,S1,Bandung,Analisis Data Ekonomi,Microsoft Excel|Power BI|SPSS|Statistik|SQL,Menganalisis tren penjualan dan menyusun visualisasi angka pendapatan.
+profil-008,Administrasi Perkantoran,D3,Surabaya,Administrasi,Microsoft Word|Microsoft Excel|Persuratan|Pengarsipan,"Membantu rekap surat, mengarsipkan dokumen, dan menyiapkan laporan operasional."
+profil-009,Desain Grafis,D4,Tangerang,Desain Grafis,Desain Grafis|Branding|Tipografi|Adobe Illustrator,Membuat materi promosi digital dan katalog cetak untuk organisasi.
+profil-010,Sistem Informasi,D4,Jakarta Pusat,Mobile Development,Kotlin|Android|REST API|Git,Membuat aplikasi Android untuk membaca jadwal dari REST API.
