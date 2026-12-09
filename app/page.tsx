@@ -1,7 +1,11 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BriefcaseBusiness, Compass, MapPin, Search } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, Check, Columns2, ListFilter, LoaderCircle, MapPin, Plus, Search, Star, UserRound } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FormLowonganManual } from "./form-lowongan-manual";
+import { bacaSimpanan, keRekomendasiManual, kunciLowonganManual, simpananKosong, type LowonganManual, type SimpananLowongan } from "./lowongan-manual";
+import { PerbandinganLowongan, TautanLowongan, type Rekomendasi } from "./perbandingan-lowongan";
 
 const profilKosong = {
   program_studi: "",
@@ -21,21 +25,22 @@ const profilContoh = {
   kota_preferensi: "",
 };
 
-type Rekomendasi = {
-  id: string;
-  judul: string;
-  organisasi: string;
-  kota: string;
-  istilah_cocok: string[];
-  status_pendidikan: string;
-  catatan_syarat: string;
-  status_pendaftaran: string;
-  sumber_url: string;
-};
+const batasPerbandingan = 3;
+const formatWaktu = new Intl.DateTimeFormat("id-ID", {
+  hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta",
+});
+
+function fokusPerbandingan(judul: HTMLHeadingElement | null) {
+  judul?.focus({ preventScroll: true });
+  judul?.scrollIntoView({ block: "start" });
+}
 
 type HasilPencarian = {
   rekomendasi: Rekomendasi[];
   jumlah_lowongan: number;
+  sumber_aktif: string[];
+  sumber_gagal: string[];
+  dicari_pada: string;
 };
 
 export default function PencariMagang() {
@@ -43,7 +48,86 @@ export default function PencariMagang() {
   const [hasil, setHasil] = useState<HasilPencarian | null>(null);
   const [pesan, setPesan] = useState("");
   const [mencari, setMencari] = useState(false);
+  const [pilihan, setPilihan] = useState<string[]>([]);
+  const [perbandinganTerbuka, setPerbandinganTerbuka] = useState(false);
+  const [simpanan, setSimpanan] = useState(simpananKosong);
+  const [gagalSimpan, setGagalSimpan] = useState(false);
+  const [editorManual, setEditorManual] = useState<{ lowongan?: LowonganManual } | null>(null);
   const bagianHasil = useRef<HTMLElement>(null);
+  const tombolTambah = useRef<HTMLButtonElement>(null);
+  const tombolPerbandingan = useRef<HTMLButtonElement>(null);
+  const judulPerbandingan = useRef<HTMLHeadingElement>(null);
+
+  const rekomendasi = hasil?.rekomendasi ?? [];
+  const manual = simpanan.lowongan.map((item) => keRekomendasiManual(item, profil.skill));
+  const kandidat = [...manual, ...rekomendasi];
+  const lowonganDipilih = pilihan.flatMap((id) => kandidat.find((lowongan) => lowongan.id === id) ?? []);
+  const bisaMemilih = kandidat.length >= 2;
+  const pilihanPenuh = pilihan.length === batasPerbandingan;
+  const petunjukPilihan = kandidat.length === 2 ? "Pilih dua lowongan" : "Pilih 2–3 lowongan";
+
+  useEffect(() => {
+    try {
+      setSimpanan(bacaSimpanan(window.localStorage.getItem(kunciLowonganManual)));
+    } catch {
+      setGagalSimpan(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (perbandinganTerbuka) fokusPerbandingan(judulPerbandingan.current);
+  }, [perbandinganTerbuka]);
+
+  function simpanDiBrowser(data: SimpananLowongan) {
+    setSimpanan(data);
+    try {
+      window.localStorage.setItem(kunciLowonganManual, JSON.stringify(data));
+      setGagalSimpan(false);
+    } catch {
+      setGagalSimpan(true);
+    }
+  }
+
+  function simpanManual(lowongan: LowonganManual) {
+    const ada = simpanan.lowongan.some((item) => item.id === lowongan.id);
+    const daftar = ada
+      ? simpanan.lowongan.map((item) => item.id === lowongan.id ? lowongan : item)
+      : [...simpanan.lowongan, lowongan];
+    simpanDiBrowser({ ...simpanan, lowongan: daftar });
+  }
+
+  function hapusManual(id: string) {
+    simpanDiBrowser({
+      lowongan: simpanan.lowongan.filter((item) => item.id !== id),
+      utama: simpanan.utama === id ? null : simpanan.utama,
+    });
+    if (pilihan.includes(id) && pilihan.length === 2) setPerbandinganTerbuka(false);
+    setPilihan((sebelumnya) => sebelumnya.filter((item) => item !== id));
+    tombolTambah.current?.focus();
+  }
+
+  function ubahPilihanUtama(id: string) {
+    simpanDiBrowser({ ...simpanan, utama: simpanan.utama === id ? null : id });
+  }
+
+  function ubahPilihan(id: string) {
+    if (pilihan.includes(id)) {
+      setPilihan(pilihan.filter((item) => item !== id));
+      if (pilihan.length === 2) setPerbandinganTerbuka(false);
+    } else if (!pilihanPenuh) {
+      setPilihan([...pilihan, id]);
+    }
+  }
+
+  function bukaPerbandingan() {
+    setPerbandinganTerbuka(true);
+    fokusPerbandingan(judulPerbandingan.current);
+  }
+
+  function kembaliKeHasil() {
+    setPerbandinganTerbuka(false);
+    tombolPerbandingan.current?.focus();
+  }
 
   function ubahProfil(kolom: keyof typeof profilKosong, nilai: string) {
     setProfil((sebelumnya) => ({ ...sebelumnya, [kolom]: nilai }));
@@ -58,6 +142,8 @@ export default function PencariMagang() {
 
     setMencari(true);
     setHasil(null);
+    setPilihan((sebelumnya) => sebelumnya.filter((id) => id.startsWith("manual-")));
+    setPerbandinganTerbuka(false);
     try {
       const respons = await fetch("/api/recommendations", {
         method: "POST",
@@ -66,17 +152,20 @@ export default function PencariMagang() {
         signal: AbortSignal.timeout(12000),
       });
       if (!respons.ok) {
-        if (respons.status === 422) {
+        if (respons.status === 422 || respons.status === 503) {
           const galat = await respons.json();
           setPesan(typeof galat.detail === "string" ? galat.detail : "Periksa kembali isian profilmu.");
           return;
         }
         throw new Error("Layanan rekomendasi gagal merespons");
       }
-      setHasil(await respons.json());
-      if (window.matchMedia("(max-width: 780px)").matches) {
-        bagianHasil.current?.scrollIntoView({ block: "start" });
+      const hasilBaru: HasilPencarian = await respons.json();
+      if (!hasilBaru.dicari_pada) {
+        setPesan("API masih memakai versi lama. Mulai ulang npm run dev untuk mengaktifkan pencarian live.");
+        return;
       }
+      setHasil(hasilBaru);
+      bagianHasil.current?.scrollIntoView({ block: "start" });
     } catch {
       setPesan("Layanan rekomendasi belum merespons. Pastikan FastAPI berjalan dari npm run dev, lalu coba lagi.");
     } finally {
@@ -96,32 +185,42 @@ export default function PencariMagang() {
 
   return (
     <>
-      <header className="site-header">
-        <div className="site-shell brand">
-          <span className="brand-mark"><BriefcaseBusiness size={19} aria-hidden="true" /></span>
-          <span>Work Skill Match</span>
+      <header className="site-header" id="awal">
+        <div className="site-shell header-row">
+          <a className="brand" href="#awal">
+            <span className="brand-mark"><Image src="/wsm-logo.webp" alt="" width={92} height={92} unoptimized /></span>
+            <span>Work Skill <span className="brand-accent">Match</span></span>
+          </a>
+          <nav className="site-nav" aria-label="Navigasi utama">
+            <a href="#profil-magang">Profil</a>
+            <a href="#hasil-magang">Rekomendasi <ArrowDownRight size={16} aria-hidden="true" /></a>
+          </nav>
         </div>
       </header>
 
       <main className="site-shell">
         <section className="intro" aria-labelledby="judul-utama">
           <div className="intro-copy">
-            <h1 id="judul-utama">Temukan magang yang cocok dengan <em>skill kamu.</em></h1>
-            <p>Ceritakan sedikit tentang dirimu. Lihat posisi yang relevan dan alasan kenapa layak kamu pertimbangkan.</p>
+            <h1 id="judul-utama">Cari magang yang <em>cocok denganmu.</em></h1>
+            <p>Cari lowongan dari situs karier sesuai skill dan pengalamanmu. Bandingkan tugas dan syaratnya sebelum memilih.</p>
+            <div className="intro-actions">
+              <a className="intro-link" href="#profil-magang">Isi profil <ArrowDownRight size={18} aria-hidden="true" /></a>
+              <button className="example-button" type="button" disabled={mencari} onClick={cobaContoh}>
+                Coba profil contoh <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div className="intro-art" aria-hidden="true">
-            <div className="compass-grid" />
-            <Compass className="compass" strokeWidth={1.1} />
+          <div className="intro-visual">
+            <Image src="/career-editorial.webp" alt="" fill preload unoptimized
+              sizes="(max-width: 780px) 100vw, (max-width: 1320px) 48vw, 590px" />
           </div>
         </section>
 
         <div className="workspace">
-          <section className="profile-panel" aria-labelledby="judul-profil">
+          <section className="profile-panel" id="profil-magang" aria-labelledby="judul-profil">
             <div className="profile-heading">
+              <span className="panel-mark"><UserRound size={19} strokeWidth={1.8} aria-hidden="true" /></span>
               <h2 id="judul-profil">Profil kamu</h2>
-              <button className="example-button" type="button" disabled={mencari} onClick={cobaContoh}>
-                Coba profil contoh <ArrowDownRight size={15} aria-hidden="true" />
-              </button>
             </div>
 
             <form onSubmit={kirim}>
@@ -164,7 +263,7 @@ export default function PencariMagang() {
                   <label>
                     Bidang minat <span className="optional">Opsional</span>
                     <input value={profil.minat} onChange={(event) => ubahProfil("minat", event.target.value)}
-                      maxLength={120} placeholder="Mis. Data" />
+                      maxLength={120} placeholder="Mis. Data Analyst" />
                   </label>
                   <label>
                     Kota pilihan <span className="optional">Opsional</span>
@@ -174,7 +273,7 @@ export default function PencariMagang() {
                 </div>
 
                 <button className="primary-button" type="submit">
-                  <Search size={18} aria-hidden="true" />
+                  {mencari ? <LoaderCircle className="busy-icon" size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
                   {mencari ? "Mencari magang…" : "Cari magang"}
                   <ArrowRight className="button-arrow" size={18} aria-hidden="true" />
                 </button>
@@ -183,62 +282,143 @@ export default function PencariMagang() {
             </form>
           </section>
 
-          <section className="results-panel" ref={bagianHasil} aria-labelledby="judul-hasil" aria-busy={mencari}>
+          <section className="results-panel" id="hasil-magang" ref={bagianHasil} aria-labelledby="judul-hasil" aria-busy={mencari}>
             <div className="results-heading">
-              <h2 id="judul-hasil">Rekomendasi magang</h2>
-              {hasil && <p role="status">{hasil.rekomendasi.length} rekomendasi dari {hasil.jumlah_lowongan} lowongan contoh</p>}
+              <span className="panel-mark"><ListFilter size={19} strokeWidth={1.8} aria-hidden="true" /></span>
+              <div>
+                <h2 id="judul-hasil">Rekomendasi magang</h2>
+                {hasil && (
+                  <div className="results-meta" role="status">
+                    <p>{hasil.rekomendasi.length} rekomendasi dari {hasil.jumlah_lowongan} lowongan yang ditemukan</p>
+                    <p>Sumber merespons {hasil.sumber_aktif.join(" · ")}</p>
+                    <p>Dicari pukul <time dateTime={hasil.dicari_pada}>{formatWaktu.format(new Date(hasil.dicari_pada))} WIB</time></p>
+                    {hasil.sumber_gagal.length > 0 && <p className="needs-check">Sumber tidak merespons {hasil.sumber_gagal.join(", ")}</p>}
+                  </div>
+                )}
+              </div>
+              <button className="manual-entry-action" type="button" ref={tombolTambah} onClick={() => setEditorManual({})}>
+                <Plus size={17} aria-hidden="true" /> Tambah lowongan
+              </button>
             </div>
 
-            {hasil?.rekomendasi.length ? (
+            {gagalSimpan && <p className="catalog-note" role="status">Penyimpanan browser tidak tersedia. Perubahan hanya bertahan selama halaman ini terbuka.</p>}
+            {bisaMemilih && (
+              <div className="compare-toolbar">
+                <p role="status">
+                  {pilihan.length > 0 ? `${pilihan.length} lowongan dipilih` : petunjukPilihan}
+                  {pilihanPenuh && " · batas tercapai"}
+                </p>
+                <button type="button" ref={tombolPerbandingan} className="compare-action"
+                  onClick={bukaPerbandingan} disabled={lowonganDipilih.length < 2} aria-expanded={perbandinganTerbuka}>
+                  <Columns2 size={17} aria-hidden="true" /> Bandingkan pilihan
+                </button>
+              </div>
+            )}
+            {manual.length > 0 && (
+              <section className="manual-results" aria-labelledby="judul-lowongan-manual">
+                <h3 className="result-subheading" id="judul-lowongan-manual">Lowongan saya</h3>
+                <ul className="job-list">
+                  {manual.map((lowongan, index) => (
+                    <KartuLowongan key={lowongan.id} lowongan={lowongan} dipilih={pilihan.includes(lowongan.id)}
+                      utama={simpanan.utama === lowongan.id} pilihanPenuh={pilihanPenuh}
+                      onEdit={() => setEditorManual({ lowongan: simpanan.lowongan[index] })}
+                      onBandingkan={bisaMemilih ? ubahPilihan : undefined} />
+                  ))}
+                </ul>
+              </section>
+            )}
+            {rekomendasi.length ? (
               <>
+                <h3 className={manual.length > 0 ? "result-subheading" : "sr-only"}>Lowongan dari pencarian live</h3>
                 <ol className="job-list">
-                  {hasil.rekomendasi.map((lowongan) => <KartuLowongan key={lowongan.id} lowongan={lowongan} />)}
+                  {rekomendasi.map((lowongan) => (
+                    <KartuLowongan key={lowongan.id} lowongan={lowongan} dipilih={pilihan.includes(lowongan.id)}
+                      utama={simpanan.utama === lowongan.id} pilihanPenuh={pilihanPenuh}
+                      onBandingkan={bisaMemilih ? ubahPilihan : undefined} />
+                  ))}
                 </ol>
                 <p className="catalog-note">Cek status pendaftaran dan syarat lengkap pada sumber tiap lowongan.</p>
               </>
-            ) : (
-              <div className="empty-state">
-                <span className="empty-mark"><Search size={26} aria-hidden="true" /></span>
-                <h3>{mencari ? "Mencocokkan profilmu" : hasil ? "Belum ada kecocokan" : "Mulai dari profilmu"}</h3>
+            ) : (manual.length === 0 || mencari || hasil) && (
+              <div className="empty-state" role="status">
+                <span className="empty-mark">
+                  {mencari ? <LoaderCircle className="busy-icon" size={28} aria-hidden="true" /> : <Search size={28} strokeWidth={1.7} aria-hidden="true" />}
+                </span>
+                <h3>{mencari ? "Mencari lowongan live" : hasil ? "Belum ada kecocokan" : "Mulai dari profilmu"}</h3>
                 <p>{mencari
-                  ? "Kami sedang mencocokkan skill dan pengalamanmu dengan katalog."
+                  ? "Mengambil lowongan dari sumber dan mencocokkannya dengan profilmu."
                   : hasil
-                    ? "Coba tambahkan skill atau pengalaman lain, lalu cari lagi."
-                    : "Isi profil atau coba profil contoh untuk melihat rekomendasi di sini."}</p>
+                    ? "Coba perluas kota pilihan atau gunakan kata kunci bidang yang lebih umum."
+                    : "Isi profil untuk mencari magang, atau tambahkan lowongan yang sudah kamu temukan."}</p>
               </div>
             )}
           </section>
         </div>
+        {perbandinganTerbuka && (
+          <section className="comparison" aria-labelledby="judul-perbandingan" data-pilihan={lowonganDipilih.length}>
+            <div className="comparison-heading">
+              <h2 id="judul-perbandingan" ref={judulPerbandingan} tabIndex={-1}>Bandingkan lowongan</h2>
+              <button type="button" className="back-to-results" onClick={kembaliKeHasil}>
+                <ArrowLeft size={16} aria-hidden="true" /> Kembali ke hasil
+              </button>
+            </div>
+            <PerbandinganLowongan pilihan={lowonganDipilih} utama={simpanan.utama} onPilihUtama={ubahPilihanUtama} />
+          </section>
+        )}
       </main>
+      {editorManual && (
+        <FormLowonganManual lowongan={editorManual.lowongan} onSimpan={simpanManual} onHapus={hapusManual}
+          onTutup={() => setEditorManual(null)} />
+      )}
     </>
   );
 }
 
-function KartuLowongan({ lowongan }: { lowongan: Rekomendasi }) {
+function KartuLowongan({ lowongan, dipilih, utama, pilihanPenuh, onBandingkan, onEdit }: {
+  lowongan: Rekomendasi;
+  dipilih: boolean;
+  utama: boolean;
+  pilihanPenuh: boolean;
+  onBandingkan?: (id: string) => void;
+  onEdit?: () => void;
+}) {
   const perluDicek = lowongan.status_pendidikan === "Perlu dicek";
   return (
-    <li className="job-card">
+    <li className={dipilih ? "job-card job-selected" : "job-card"}>
       <div className="job-heading">
         <div>
-          <h3>{lowongan.judul}</h3>
-          <p>{lowongan.organisasi}</p>
+          <h4>{lowongan.judul}</h4>
+          <p>{lowongan.organisasi}{lowongan.sumber && <> · {lowongan.sumber}</>}</p>
+          {utama && <span className="job-favorite"><Star size={14} aria-hidden="true" /> Pilihan utama</span>}
         </div>
-        <span className="job-location"><MapPin size={15} aria-hidden="true" /> {lowongan.kota}</span>
+        {lowongan.kota && <span className="job-location"><MapPin size={15} aria-hidden="true" /> {lowongan.kota}</span>}
       </div>
+      {lowongan.ringkasan_tugas && <p className="job-tasks">{lowongan.ringkasan_tugas}</p>}
       <div className="match-details">
-        <p>Istilah yang cocok</p>
-        <ul className="match-terms">
-          {lowongan.istilah_cocok.map((istilah) => <li key={istilah}>{istilah}</li>)}
-        </ul>
+        <p>Kecocokan profil</p>
+        {lowongan.istilah_cocok.length > 0 ? (
+          <ul className="match-terms">
+            {lowongan.istilah_cocok.map((istilah) => <li key={istilah}>{istilah}</li>)}
+          </ul>
+        ) : <p className="match-empty">Belum ada skill yang cocok dari profilmu.</p>}
       </div>
       {perluDicek && lowongan.catatan_syarat && <p className="job-note">{lowongan.catatan_syarat}</p>}
       <div className="job-footer">
         <span className={perluDicek ? "education needs-check" : "education"}>
-          {perluDicek ? "Pendidikan perlu dicek" : lowongan.status_pendidikan}
+          {onEdit ? "Status perlu dicek" : perluDicek ? "Pendidikan perlu dicek" : lowongan.status_pendidikan}
         </span>
-        <a href={lowongan.sumber_url} target="_blank" rel="noreferrer" aria-label={`Buka sumber ${lowongan.judul} (tab baru)`}>
-          Buka sumber <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
+        <div className="job-actions">
+          <TautanLowongan lowongan={lowongan} />
+          {onEdit && <button className="source-link" type="button" aria-label={`Edit ${lowongan.judul} di ${lowongan.organisasi}`} onClick={onEdit}>Edit</button>}
+          {onBandingkan && (
+            <button className="compare-toggle" type="button" aria-pressed={dipilih}
+              aria-label={`Bandingkan ${lowongan.judul} di ${lowongan.organisasi}`}
+              disabled={pilihanPenuh && !dipilih} onClick={() => onBandingkan(lowongan.id)}>
+              {dipilih ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+              Bandingkan
+            </button>
+          )}
+        </div>
       </div>
     </li>
   );

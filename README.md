@@ -1,60 +1,108 @@
-# Work-Skill-Match
+<img src="public/wsm-logo.webp" width="140" alt="Logo Work Skill Match">
 
-Pencari magang berdasarkan skill, pengalaman, dan data pendidikan. Aplikasi memakai Next.js untuk formulir dan hasil, serta FastAPI untuk menjalankan baseline TF-IDF di Python.
+# Work Skill Match
 
-## Jalankan aplikasi web
+Aplikasi untuk **mencari, membandingkan, dan memilih lowongan magang** berdasarkan keahlian, pengalaman, dan minat. Pengguna bisa melihat alasan rekomendasi, menambahkan lowongan yang mereka temukan sendiri, lalu memilih posisi yang paling menarik untuk ditindaklanjuti.
 
-Dari terminal di folder `Work-Skill-Match`, jalankan `npm run dev` lalu buka [http://127.0.0.1:3000](http://127.0.0.1:3000). Perintah itu menyalakan Next.js dan FastAPI. Gunakan **Coba profil contoh** untuk melihat hasil tanpa mengisi profil dari awal.
+## Coba alurnya
 
-Untuk salinan baru, siapkan Node.js 20.9 atau lebih baru dan Python. Jalankan sekali dari PowerShell.
+1. Klik **Coba profil contoh** atau isi keahlian, pengalaman, bidang minat, dan kota pilihan. Aplikasi menampilkan hingga **lima rekomendasi** beserta ringkasan tugas, istilah yang cocok, sumber, dan waktu pencarian.
+2. Klik **Tambah lowongan** untuk mencatat posisi dari LinkedIn, JobStreet, atau halaman karier lain. Posisi dan perusahaan wajib diisi. Lokasi, tugas, skill, syarat, dan tautan bisa ditambahkan sesuai informasi yang tersedia.
+3. Pilih **Bandingkan** pada dua atau tiga lowongan, lalu klik **Bandingkan pilihan**. Bandingkan tugas, kecocokan profil, skill, syarat, lokasi, dan sumber secara berdampingan.
+4. Tandai satu posisi sebagai **Pilihan utama**. Entri manual dan pilihan utama tersimpan di browser pada alamat aplikasi yang sama.
+
+## Cara kerjanya
+
+```mermaid
+flowchart LR
+    A[Profil pengguna] --> B[FastAPI]
+    C[Situs karier publik dan API opsional] --> B
+    B --> D[Filter magang, hapus duplikat, urutkan dengan TF-IDF]
+    D --> E[Hingga lima rekomendasi]
+    F[Lowongan manual di browser] --> G[Bandingkan dua atau tiga posisi]
+    E --> G
+    G --> H[Pilihan utama pengguna]
+```
+
+- **Pencarian live.** Pada setiap pencarian, FastAPI meminta daftar iklan dari sumber, menyaring posisi magang dan kota pilihan, lalu menggabungkan hasil. Jika satu penyedia gagal, aplikasi menampilkan hasil dari penyedia yang merespons.
+- **Peringkat web.** TF-IDF dan cosine similarity membandingkan skill, pengalaman, serta minat dari profil dengan judul dan deskripsi lowongan. Syarat pendidikan yang kurang lengkap ditandai **Perlu dicek**.
+- **Entri manual.** Aplikasi mencocokkan istilah skill yang ditulis pengguna secara langsung. Data yang dimasukkan dan pilihan utama disimpan melalui `localStorage`.
+- **Privasi pencarian.** Untuk penyedia pencarian opsional, FastAPI mengirim kata kunci bidang minat dan kota. Skill serta pengalaman dipakai di FastAPI untuk menghitung kecocokan. Entri manual disimpan di browser.
+- **Antarmuka.** Tampilan responsif, formulir dan tabel yang bisa dipakai dengan keyboard, serta animasi yang mengikuti preferensi pengurangan gerakan.
+
+## Sumber lowongan
+
+| Sumber | Cara terhubung | Cakupan |
+| --- | --- | --- |
+| GoTo Group | API publik Lever | Posisi magang di Indonesia yang diterbitkan pada situs karier GoTo Group |
+| aCommerce dan StraitsX | API publik Greenhouse | Posisi magang di Indonesia dari dua situs karier tersebut |
+| Jooble Indonesia | Opsional, membutuhkan `JOOBLE_API_KEY` | Hasil pencarian regional dari Jooble |
+| Google Jobs melalui SerpApi | Opsional, membutuhkan `SERPAPI_API_KEY` | Lowongan yang dikembalikan Google Jobs untuk kueri dan lokasi pengguna |
+
+Lowongan dari situs lain, termasuk LinkedIn dan JobStreet, dapat ditambahkan melalui formulir manual. Periksa status pendaftaran dan syarat rinci di halaman sumber. Jumlah lowongan berubah mengikuti iklan yang tersedia saat pencarian.
+
+## Jalankan di komputer
+
+Perintah berikut memakai Windows PowerShell. Siapkan **Node.js 20.9 atau lebih baru** dan Python. Proyek ini diuji dengan Node.js 22 dan Python 3.13.
 
 ```powershell
+git clone https://github.com/Ikhsanfadlie17/Work-Skill-Match.git
+cd Work-Skill-Match
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
 npm ci
+npm run dev
 ```
 
-API menerima `POST /recommendations` di port 8010. Halaman web mengaksesnya lewat `/api/recommendations`. Jika katalog diperbarui, hentikan `npm run dev` dengan Ctrl+C lalu jalankan lagi agar API membaca data baru.
+Buka [localhost:3000](http://127.0.0.1:3000). Perintah `npm run dev` menyalakan Next.js dan FastAPI sekaligus. Frontend meneruskan permintaan `POST /api/recommendations` ke FastAPI di port 8010.
 
-## Jalankan di VS Code
+### Tambahkan penyedia opsional
 
-Notebook baseline memakai kernel Python.
+Sumber karier publik aktif setelah aplikasi dijalankan. Untuk menambah cakupan, buat `.env.local` di folder proyek dan masukkan kunci dari [Jooble Indonesia](https://id.jooble.org/api/about) atau [SerpApi](https://serpapi.com/google-jobs-api).
 
-1. Buka folder `Work-Skill-Match` melalui **File → Open Folder**.
-2. Buka [`notebooks/01-baseline.ipynb`](notebooks/01-baseline.ipynb).
-3. Di kanan atas notebook, pilih **Select Kernel → Python Environments**, lalu pilih Python dari `.venv`.
-4. Tekan **Run All**. Ubah `profil_demo` untuk mencoba daftar skill sendiri.
-
-Jika membuka salinan baru tanpa environment, jalankan ini dari terminal PowerShell di folder proyek.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```dotenv
+JOOBLE_API_KEY=
+SERPAPI_API_KEY=
 ```
 
-Tes baseline bisa dijalankan dengan `.\.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+Jalankan ulang server setelah mengubah kunci. Git mengabaikan `.env.local`, dan FastAPI membaca kunci di sisi server.
 
-## Tahap 02 · Evaluasi embedding E5
+## Evaluasi model rekomendasi
 
-Instal dependensi eksperimen dari PowerShell, lalu jalankan semua sel di [notebook tahap 02](notebooks/02-evaluasi-embedding-e5.ipynb) dengan kernel `.venv`.
+Eksperimen membandingkan **TF-IDF** dengan **multilingual E5-small** pada 30 lowongan MagangHub, 10 profil sintetis, dan 300 penilaian relevansi. Kedua model memakai input teks, daftar lowongan, dan aturan pendidikan yang sama.
+
+| Metode | Precision@5 | Recall@5 | Hasil relevan di lima besar |
+| --- | ---: | ---: | ---: |
+| TF-IDF | 62% | 71,92% | 31 |
+| Multilingual E5-small | 64% | 72,92% | 32 |
+
+Kenaikan berasal dari satu profil administrasi. Untuk profil Java dan Android, kedua metode menempatkan satu-satunya lowongan relevan di posisi pertama. Versi web memakai TF-IDF. Hasil E5 menunjukkan kenaikan pada sampel ini dan masih perlu diuji dengan profil yang lebih beragam.
+
+`Precision@5` membagi jumlah hasil relevan dengan lima. `Recall@5` mengukur proporsi lowongan berlabel relevan yang masuk lima besar. Keduanya dirata-ratakan per profil. CSV historis digunakan untuk eksperimen yang bisa diulang, sementara aplikasi web memakai sumber live.
+
+- [Notebook TF-IDF](notebooks/01-baseline.ipynb)
+- [Notebook perbandingan E5](notebooks/02-evaluasi-embedding-e5.ipynb)
+- [Hasil evaluasi per profil](reports/02-perbandingan-e5.csv)
+- [Dataset dan label](data)
+
+Untuk menjalankan kedua notebook di VS Code, pilih interpreter `.venv` sebagai kernel dan klik **Run All**. Siapkan dependensi E5 terlebih dahulu melalui perintah berikut. Pemakaian pertama mengunduh model ONNX dan tokenizer sekitar 487 MB, lalu eksperimen berjalan di CPU. [Model E5 di Hugging Face](https://huggingface.co/intfloat/multilingual-e5-small)
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-e5.txt
 ```
 
-Notebook menjalankan `intfloat/multilingual-e5-small` lewat ONNX Runtime di CPU. Pemakaian pertama mengunduh model dan tokenizer sekitar 487 MB dari model card Hugging Face. [Model dan lisensi](https://huggingface.co/intfloat/multilingual-e5-small)
+## Teknologi dan struktur
 
-| Metode | Precision@5 | Recall@5 | Rekomendasi relevan di lima besar |
-| --- | ---: | ---: | ---: |
-| TF-IDF | 62% | 71,92% | 31 |
-| E5 | 64% | 72,92% | 32 |
+| Bagian | Lokasi | Teknologi |
+| --- | --- | --- |
+| Form profil, hasil, dan perbandingan | [app/](app) | Next.js, React, TypeScript, CSS, Lucide |
+| API dan integrasi sumber | [api.py](api.py), [live_jobs.py](live_jobs.py) | FastAPI, HTTPX, pandas |
+| Pencocokan dan eksperimen | [baseline.py](baseline.py), [embedding_e5.py](embedding_e5.py) | scikit-learn, ONNX Runtime, Tokenizers |
+| Pengujian | [tests/](tests) | unittest dan respons API tiruan |
 
-Kenaikan berasal dari satu profil administrasi. Kedua metode menempatkan satu-satunya lowongan relevan di posisi pertama untuk profil Java dan profil Android. API web memakai TF-IDF sambil menunggu evaluasi E5 pada profil yang lebih beragam. [Tabel per profil](reports/02-perbandingan-e5.csv)
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+npm run build
+```
 
-## Data awal
-
-API pencarian membaca `data/lowongan.csv` dan `data/lowongan-tambahan.csv`. Kedua file memuat total 60 ringkasan lowongan publik MagangHub dengan tautan sumber. Tanggal rujukan mencatat kapan detail diambil. Cek status pendaftaran di halaman sumber.
-
-Notebook evaluasi memakai 30 lowongan awal dari `data/lowongan.csv`, 10 profil sintetis dari `data/profil-uji.csv`, dan 300 penilaian dari `data/relevansi.csv`. Skor model dihitung pada kumpulan uji ini.
-
-Baseline menandai konflik jenjang dan data pendidikan yang tidak lengkap sebagai **Perlu dicek**. Preferensi kota dipakai saat dua skor teks sama. Selengkapnya ada di [rencana tahap 01](docs/superpowers/plans/2026-12-08-baseline.md).
+Tipografi menggunakan DM Sans dan Instrument Serif. [Lisensi DM Sans](public/fonts/DM-Sans-OFL.txt) · [Lisensi Instrument Serif](public/fonts/Instrument-Serif-OFL.txt)
